@@ -1,0 +1,228 @@
+# =============================================================================
+# 森林火灾风险评价数据自动化获取与预处理系统配置文件
+# Forest Fire Risk Assessment Data Automation System
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 项目路径配置
+# -----------------------------------------------------------------------------
+project:
+  name: "Fire Risk Assessment Data Pipeline"
+  version: "1.0.0"
+  author: "Automated Pipeline"
+  
+paths:
+  # 数据缓存目录
+  data_dir: "data"
+  srtm_dir: "data/srtm"
+  landuse_dir: "data/landuse"
+  roads_dir: "data/roads"
+  # 输出目录
+  output_dir: "output"
+  # 日志目录
+  logs_dir: "logs"
+
+# -----------------------------------------------------------------------------
+# 空间参数配置
+# -----------------------------------------------------------------------------
+spatial:
+  # 输出分辨率 (米)
+  resolution: 30
+  
+  # 目标坐标系 (EPSG代码)
+  # WGS84: 4326, UTM: 需要根据区域计算
+  target_crs: "EPSG:4326"
+  
+  # 重采样方法: near|bilinear|cubic|lanczos
+  resampling: "bilinear"
+  
+  # 研究区域 (ROI) - 支持两种方式指定:
+  # 方式1: WGS84经纬度范围 [min_lon, min_lat, max_lon, max_lat]
+  roi_bbox: [95.0, 25.0, 105.0, 35.0]
+  
+  # 方式2: GeoJSON文件路径 (优先使用)
+  # roi_geojson: "study_area.geojson"
+  
+  # UTM区号自动计算 (如果需要使用UTM坐标系)
+  utm_zone: null  # null表示自动根据ROI中心计算
+
+# -----------------------------------------------------------------------------
+# SRTM DEM 数据源配置
+# -----------------------------------------------------------------------------
+srtm:
+  # 数据源: earthdata | aws | copernicus
+  source: "earthdata"
+  
+  # SRTM版本
+  version: "003"
+  
+  # NASA Earthdata 账号 (如需登录下载)
+  # 请在环境变量中设置: export NASA_EARTHDATA_USERNAME="your_username"
+  #                              export NASA_EARTHDATA_PASSWORD="your_password"
+  nasa_credentials:
+    username: "${NASA_EARTHDATA_USERNAME}"
+    password: "${NASA_EARTHDATA_PASSWORD}"
+  
+  # 替代数据源 (无需认证)
+  alternatives:
+    # AWS SRTM (CGIAR)
+    aws_url: "https://s3.amazonaws.com/elevation-tiles-prod/skadi"
+    # OpenTopography
+    opentopo_url: "https://opentopo.sdsc.edu/raster"
+  
+  # 下载重试次数
+  retry: 3
+  timeout: 300
+
+# -----------------------------------------------------------------------------
+# Globeland30 土地利用数据配置
+# -----------------------------------------------------------------------------
+landuse:
+  # 数据版本
+  version: "2020"
+  
+  # 分辨率 (米)
+  resolution: 30
+  
+  # 数据服务器
+  base_url: "http://globeland30.org"
+  
+  # 下载URL模板
+  download_url: "http://globeland30.org/getcorexml?li={tile_row}&lo={tile_col}"
+  
+  # 下载重试次数
+  retry: 3
+  timeout: 300
+  
+  # 火灾风险等级重分类映射表
+  # 原始Globeland30分类:
+  # 10: 耕地, 20: 森林, 30: 草地, 40: 灌木, 50: 湿地
+  # 60: 水体, 70: 不透水面, 80: 裸地, 90: 冰雪
+  # 
+  # 火灾风险等级: 0-无数据, 1-低风险, 2-中风险, 3-高风险, 4-极高风险
+  reclassify:
+    10: 2   # 耕地 - 中风险 (人为活动+可燃物)
+    20: 4   # 森林 - 极高风险 (大量可燃物)
+    30: 3   # 草地 - 高风险 (易燃)
+    40: 3   # 灌木 - 高风险 (易燃)
+    50: 1   # 湿地 - 低风险 (水分充足)
+    60: 0   # 水体 - 无风险 (不可燃)
+    70: 1   # 不透水面 - 低风险 (无可燃物)
+    80: 2   # 裸地 - 中风险 (潜在可燃物少但干燥)
+    90: 1   # 冰雪 - 低风险 (不可燃)
+
+# -----------------------------------------------------------------------------
+# OpenStreetMap 道路数据配置
+# -----------------------------------------------------------------------------
+roads:
+  # OSM数据下载源
+  provider: "osmnx"
+  
+  # 道路类型过滤 (osmnx filters)
+  # 全部道路: None
+  # 仅机动车道: '["highway"~"motorway|trunk|primary|secondary|tertiary"]'
+  # 所有可行驶道路: '["highway"~"motorway|trunk|primary|secondary|tertiary|unclassified|residential"]'
+  network_type: "drive"
+  
+  # 自定义过滤条件 (OSM XML filter)
+  custom_filter: null
+  
+  # 是否包含高速公路
+  include_motorways: true
+  
+  # 缓冲距离 (米) - 用于线矢量转栅格
+  buffer_distance: 0
+  
+  # 距离计算最大范围 (米) - 超过此距离的值设为nodata
+  max_distance: 5000
+
+# -----------------------------------------------------------------------------
+# 日志配置
+# -----------------------------------------------------------------------------
+logging:
+  # 日志级别: DEBUG|INFO|WARNING|ERROR
+  level: "INFO"
+  
+  # 日志格式
+  format: "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+  
+  # 日期格式
+  date_format: "%Y-%m-%d %H:%M:%S"
+  
+  # 是否输出到文件
+  file_enabled: true
+  
+  # 是否输出到控制台
+  console_enabled: true
+  
+  # 日志文件最大大小 (MB)
+  max_file_size: 10
+  
+  # 保留的日志文件数量
+  backup_count: 5
+
+# -----------------------------------------------------------------------------
+# 缓存配置
+# -----------------------------------------------------------------------------
+cache:
+  # 是否启用本地缓存
+  enabled: true
+  
+  # 缓存校验方式: none|md5|sha256
+  verify: "md5"
+  
+  # 缓存过期时间 (天), -1表示永不过期
+  expire_days: 30
+
+# -----------------------------------------------------------------------------
+# 性能配置
+# -----------------------------------------------------------------------------
+performance:
+  # 并行下载线程数
+  download_threads: 4
+  
+  # GDAL并发线程数
+  gdal_threads: 4
+  
+  # 内存限制 (GB)
+  max_memory: 4
+  
+  # 块处理大小 (像素)
+  block_size: [256, 256]
+
+# -----------------------------------------------------------------------------
+# 输出配置
+# -----------------------------------------------------------------------------
+output:
+  # 输出格式: GTiff
+  format: "GTiff"
+  
+  # 压缩方式: NONE|LZW|DEFLATE|PACKBITS
+  compression: "LZW"
+  
+  # 数据类型: Byte|Int16|UInt16|Float32
+  dtype: "Float32"
+  
+  # 是否生成快视图
+  quicklook: true
+  
+  # 是否生成报告
+  generate_report: true
+  
+  # 报告格式: markdown|html
+  report_format: "markdown"
+
+# -----------------------------------------------------------------------------
+# 实验参数 (用于报告)
+# -----------------------------------------------------------------------------
+experiment:
+  title: "森林火灾风险评价数据预处理实验"
+  description: "自动获取SRTM DEM、Globeland30土地利用、OSM道路数据，生成火灾风险评价因子栅格"
+  author: "自动化数据处理系统"
+  date: "${CURRENT_DATE}"
+  
+  # 数据来源引用
+  citations:
+    srtm: "NASA JPL (2020). Shuttle Radar Topography Mission (SRTM) Version 3. NASA Earth Data."
+    landuse: "Gong, P. et al. (2020). GLOBELAND30: A global land cover dataset with 30 m resolution. Science Bulletin."
+    roads: "OpenStreetMap contributors (2024). OpenStreetMap. https://www.openstreetmap.org"

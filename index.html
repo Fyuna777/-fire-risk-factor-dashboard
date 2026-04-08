@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中朝俄跨境火灾风险评估因子分析平台</title>
+    
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- ECharts -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    
+    <!-- Font Awesome (仅 solid) -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.5.1/css/solid.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.5.1/css/fontawesome.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Fira Sans', 'Microsoft YaHei', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container {
+            height: 320px;
+            width: 100%;
+        }
+        .kpi-card {
+            background: linear-gradient(135deg, #3B82F6 0%, #60A5FA 100%);
+            color: white;
+        }
+        .kpi-card-secondary {
+            background: linear-gradient(135deg, #60A5FA 0%, #93C5FD 100%);
+            color: white;
+        }
+        .kpi-card-accent {
+            background: linear-gradient(135deg, #F97316 0%, #FB923C 100%);
+            color: white;
+        }
+        select {
+            cursor: pointer;
+        }
+        button {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <!-- 顶部导航与控制面板 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-800">中朝俄跨境火灾风险评估因子分析平台</h1>
+                    <p class="text-sm text-slate-500 mt-1">时间范围：<span class="code-font">2000-2024 年</span></p>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <label for="factorSelect" class="text-sm font-medium text-slate-700 whitespace-nowrap">
+                            <i class="fas fa-filter mr-1"></i>选择评估因子
+                        </label>
+                        <select id="factorSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="F1">F1 - 历史火点密度</option>
+                            <option value="F2">F2 - NDVI</option>
+                            <option value="F3">F3 - 高程</option>
+                            <option value="F4">F4 - 坡度</option>
+                            <option value="F5">F5 - 土地利用</option>
+                            <option value="F6">F6 - 人口密度</option>
+                            <option value="F7">F7 - 距道路距离</option>
+                        </select>
+                    </div>
+                    
+                    <button id="downloadBtn" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200">
+                        <i class="fas fa-download"></i>
+                        下载本页图表
+                    </button>
+                </div>
+            </div>
+            
+            <!-- KPI 指标卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                <div class="kpi-card rounded-xl p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">平均风险值</p>
+                            <p id="kpiMean" class="text-3xl font-bold code-font mt-1">0.42</p>
+                        </div>
+                        <i class="fas fa-chart-line text-3xl opacity-50"></i>
+                    </div>
+                </div>
+                
+                <div class="kpi-card-secondary rounded-xl p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">高值区 (>0.6) 面积占比</p>
+                            <p id="kpiHighArea" class="text-3xl font-bold code-font mt-1">28.5%</p>
+                        </div>
+                        <i class="fas fa-expand-arrows-alt text-3xl opacity-50"></i>
+                    </div>
+                </div>
+                
+                <div class="kpi-card-accent rounded-xl p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm opacity-90">空间自相关 Moran's I</p>
+                            <p id="kpiMoransI" class="text-3xl font-bold code-font mt-1">0.31</p>
+                        </div>
+                        <i class="fas fa-project-diagram text-3xl opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 模块 1：因子权重分析 -->
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                    <i class="fas fa-chart-bar text-blue-600 mr-2"></i>
+                    因子权重分析
+                </h2>
+                <div id="weightChart" class="chart-container"></div>
+            </div>
+            
+            <!-- 模块 2：跨境风险暴露度 -->
+            <div class="card p-6">
+                <h2 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                    <i class="fas fa-globe-asia text-green-600 mr-2"></i>
+                    跨境风险暴露度
+                </h2>
+                <div id="exposureChart" class="chart-container"></div>
+            </div>
+            
+            <!-- 模块 3：因子数值分布直方图 -->
+            <div class="card p-6 lg:col-span-2">
+                <h2 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                    <i class="fas fa-chart-area text-orange-600 mr-2"></i>
+                    因子数值分布直方图
+                </h2>
+                <div id="distributionChart" class="chart-container" style="height: 380px;"></div>
+                <div class="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        <span class="font-semibold text-slate-800">分布特征：</span>
+                        <span id="distributionDesc">火点密度呈明显的双峰分布，大部分区域值较低，但在俄朝边境存在显著的高值聚集。</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-slate-200 mt-8">
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            <p class="text-center text-sm text-slate-500">
+                数据来源：论文《中朝俄跨境地区自然火灾风险评估与预警研究》模型计算结果
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== 完整数据 ====================
+        const platformData = {
+            platformTitle: "中朝俄跨境火灾风险评估因子分析平台",
+            timeRange: "2000-2024 年",
+            factorList: [
+                {id: "F1", name: "历史火点密度", weight: 0.20},
+                {id: "F2", name: "NDVI", weight: 0.15},
+                {id: "F3", name: "高程", weight: 0.10},
+                {id: "F4", name: "坡度", weight: 0.10},
+                {id: "F5", name: "土地利用", weight: 0.20},
+                {id: "F6", name: "人口密度", weight: 0.10},
+                {id: "F7", name: "距道路距离", weight: 0.15}
+            ],
+            statistics: {
+                F1: {
+                    mean: 0.42,
+                    highValueAreaPercent: 28.5,
+                    moransI: 0.31,
+                    distributionDesc: "火点密度呈明显的双峰分布，大部分区域值较低，但在俄朝边境存在显著的高值聚集。"
+                },
+                F2: {
+                    mean: 0.65,
+                    highValueAreaPercent: 60.1,
+                    moransI: 0.18,
+                    distributionDesc: "NDVI 值呈单峰偏正态分布，中高值占据主导，反映研究区以植被覆盖为主。"
+                },
+                F3: {
+                    mean: 0.48,
+                    highValueAreaPercent: 35.2,
+                    moransI: 0.42,
+                    distributionDesc: "高程分布较为均匀，呈现多峰特征，反映了研究区复杂的地形地貌特点。"
+                },
+                F4: {
+                    mean: 0.38,
+                    highValueAreaPercent: 22.8,
+                    moransI: 0.35,
+                    distributionDesc: "坡度值主要集中在低值区域，高坡度区域主要分布在山地地带。"
+                },
+                F5: {
+                    mean: 0.55,
+                    highValueAreaPercent: 48.6,
+                    moransI: 0.28,
+                    distributionDesc: "土地利用类型多样，林地和草地占主导地位，建设用地集中在人口密集区。"
+                },
+                F6: {
+                    mean: 0.32,
+                    highValueAreaPercent: 18.5,
+                    moransI: 0.52,
+                    distributionDesc: "人口密度呈现明显的单侧分布，大部分区域人口稀少，高值区集中在城市和交通沿线。"
+                },
+                F7: {
+                    mean: 0.58,
+                    highValueAreaPercent: 42.3,
+                    moransI: 0.25,
+                    distributionDesc: "距道路距离分布相对均匀，中等距离区域占比最高，偏远地区仍有较大面积。"
+                }
+            },
+            nationalExposure: {
+                China: [15.2, 45.0, 30.1, 20.5, 10.8, 60.5, 25.3],
+                DPRK: [40.5, 35.2, 5.5, 15.8, 55.2, 80.2, 45.6],
+                Russia: [35.8, 70.5, 8.9, 12.4, 75.8, 5.5, 10.2]
+            }
+        };
+
+        // 全局状态
+        let currentFactor = 'F1';
+        let weightChartInstance = null;
+        let exposureChartInstance = null;
+        let distributionChartInstance = null;
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            initWeightChart();
+            initExposureChart();
+            initDistributionChart();
+            updateKPIs();
+            
+            // 绑定下拉菜单事件
+            document.getElementById('factorSelect').addEventListener('change', function(e) {
+                currentFactor = e.target.value;
+                updateKPIs();
+                updateDistributionChart();
+            });
+            
+            // 绑定下载按钮事件
+            document.getElementById('downloadBtn').addEventListener('click', downloadCharts);
+        });
+
+        // ==================== KPI 更新 ====================
+        function updateKPIs() {
+            const stats = platformData.statistics[currentFactor];
+            document.getElementById('kpiMean').textContent = stats.mean.toFixed(2);
+            document.getElementById('kpiHighArea').textContent = stats.highValueAreaPercent.toFixed(1) + '%';
+            document.getElementById('kpiMoransI').textContent = stats.moransI.toFixed(2);
+            document.getElementById('distributionDesc').textContent = stats.distributionDesc;
+        }
+
+        // ==================== 图表 1：因子权重条形图 ====================
+        function initWeightChart() {
+            const chartDom = document.getElementById('weightChart');
+            weightChartInstance = echarts.init(chartDom);
+            
+            const factors = platformData.factorList.map(f => f.name);
+            const weights = platformData.factorList.map(f => f.weight);
+            
+            // 根据权重生成渐变色
+            const colors = weights.map(w => {
+                const ratio = w / 0.20; // 归一化到 0-1
+                const r = Math.round(249 + (59 - 249) * ratio);
+                const g = Math.round(115 + (134 - 115) * ratio);
+                const b = Math.round(22 + (246 - 22) * ratio);
+                return `rgb(${r}, ${g}, ${b})`;
+            });
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: '{b}: {c}'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 0.25,
+                    name: '组合权重',
+                    nameLocation: 'middle',
+                    nameGap: 25,
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: factors,
+                    axisLabel: {
+                        interval: 0,
+                        fontSize: 11
+                    }
+                },
+                series: [{
+                    name: '因子权重',
+                    type: 'bar',
+                    data: weights.map((w, i) => ({
+                        value: w,
+                        itemStyle: { color: colors[i] }
+                    })),
+                    barWidth: '60%',
+                    label: {
+                        show: true,
+                        position: 'right',
+                        formatter: '{c}',
+                        fontSize: 11
+                    }
+                }]
+            };
+            
+            weightChartInstance.setOption(option);
+            window.addEventListener('resize', () => weightChartInstance.resize());
+        }
+
+        // ==================== 图表 2：三国风险暴露对比 ====================
+        function initExposureChart() {
+            const chartDom = document.getElementById('exposureChart');
+            exposureChartInstance = echarts.init(chartDom);
+            
+            const countries = ['中国', '朝鲜', '俄罗斯'];
+            const factorNames = platformData.factorList.map(f => f.name);
+            const factorColors = [
+                '#EF4444', '#F97316', '#EAB308', '#22C55E', 
+                '#06B6D4', '#3B82F6', '#8B5CF6'
+            ];
+            
+            const seriesData = platformData.factorList.map((factor, i) => ({
+                name: factor.name,
+                type: 'bar',
+                data: platformData.nationalExposure[countries.map(c => c === '中国' ? 'China' : c === '朝鲜' ? 'DPRK' : 'Russia')[i] || ['China', 'DPRK', 'Russia'][i % 3]],
+                itemStyle: { color: factorColors[i] }
+            }));
+            
+            // 修正数据映射
+            const chinaData = platformData.nationalExposure.China;
+            const dprkData = platformData.nationalExposure.DPRK;
+            const russiaData = platformData.nationalExposure.Russia;
+            
+            const correctedSeries = platformData.factorList.map((factor, i) => ({
+                name: factor.name,
+                type: 'bar',
+                data: [chinaData[i], dprkData[i], russiaData[i]],
+                itemStyle: { color: factorColors[i] }
+            }));
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' + param.value.toFixed(1) + '%<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: factorNames,
+                    bottom: 0,
+                    textStyle: { fontSize: 10 },
+                    type: 'scroll'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: countries,
+                    axisLabel: {
+                        fontSize: 12,
+                        fontWeight: 'bold'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '高值区面积占比 (%)',
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: correctedSeries
+            };
+            
+            exposureChartInstance.setOption(option);
+            window.addEventListener('resize', () => exposureChartInstance.resize());
+        }
+
+        // ==================== 图表 3：因子分布直方图 ====================
+        function initDistributionChart() {
+            const chartDom = document.getElementById('distributionChart');
+            distributionChartInstance = echarts.init(chartDom);
+            updateDistributionChart();
+        }
+
+        function generateHistogramData(factorId) {
+            // 根据因子特性生成模拟分布数据
+            const bins = 20;
+            const data = [];
+            const stats = platformData.statistics[factorId];
+            const mean = stats.mean;
+            
+            // 根据不同因子生成不同分布形态
+            let distribution = [];
+            
+            if (factorId === 'F1') {
+                // 双峰分布
+                for (let i = 0; i < bins; i++) {
+                    const x = i / bins;
+                    const y = 0.3 * Math.exp(-Math.pow(x - 0.2, 2) / 0.02) + 
+                              0.5 * Math.exp(-Math.pow(x - 0.8, 2) / 0.03);
+                    distribution.push(y);
+                }
+            } else if (factorId === 'F2' || factorId === 'F6') {
+                // 单峰偏态
+                for (let i = 0; i < bins; i++) {
+                    const x = i / bins;
+                    const y = Math.exp(-Math.pow(x - mean, 2) / (0.03 + mean * 0.05));
+                    distribution.push(y);
+                }
+            } else {
+                // 均匀或多峰
+                for (let i = 0; i < bins; i++) {
+                    const x = i / bins;
+                    const y = 0.5 + 0.3 * Math.sin(x * Math.PI * 3) + 0.2 * Math.random();
+                    distribution.push(Math.max(0.1, y));
+                }
+            }
+            
+            // 归一化
+            const maxVal = Math.max(...distribution);
+            return distribution.map((v, i) => ({
+                binStart: (i / bins).toFixed(2),
+                binEnd: ((i + 1) / bins).toFixed(2),
+                frequency: Math.round((v / maxVal) * 100)
+            }));
+        }
+
+        function updateDistributionChart() {
+            const histogramData = generateHistogramData(currentFactor);
+            const stats = platformData.statistics[currentFactor];
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: '区间：{b}<br/>频率：{c}%'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: histogramData.map(d => `${d.binStart}-${d.binEnd}`),
+                    name: '标准化值区间',
+                    nameLocation: 'middle',
+                    nameGap: 30,
+                    axisLabel: {
+                        interval: 2,
+                        rotate: 0,
+                        fontSize: 10
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '频率 (%)',
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: [{
+                    name: '分布频率',
+                    type: 'bar',
+                    data: histogramData.map(d => d.frequency),
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#3B82F6' },
+                            { offset: 1, color: '#60A5FA' }
+                        ])
+                    },
+                    barWidth: '80%'
+                }]
+            };
+            
+            distributionChartInstance.setOption(option);
+        }
+
+        // ==================== 下载功能 ====================
+        function downloadCharts() {
+            const timestamp = new Date().getTime();
+            
+            // 下载权重图
+            const weightUrl = weightChartInstance.getDataURL({
+                type: 'png',
+                pixelRatio: 2,
+                backgroundColor: '#fff'
+            });
+            downloadImage(weightUrl, `因子权重分析_${timestamp}.png`);
+            
+            // 下载暴露图
+            setTimeout(() => {
+                const exposureUrl = exposureChartInstance.getDataURL({
+                    type: 'png',
+                    pixelRatio: 2,
+                    backgroundColor: '#fff'
+                });
+                downloadImage(exposureUrl, `跨境风险暴露度_${timestamp}.png`);
+            }, 100);
+            
+            // 下载分布图
+            setTimeout(() => {
+                const distUrl = distributionChartInstance.getDataURL({
+                    type: 'png',
+                    pixelRatio: 2,
+                    backgroundColor: '#fff'
+                });
+                downloadImage(distUrl, `因子数值分布_${currentFactor}_${timestamp}.png`);
+            }, 200);
+            
+            alert('图表已开始下载，请查看浏览器下载目录');
+        }
+
+        function downloadImage(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 响应式处理
+        window.addEventListener('resize', function() {
+            if (weightChartInstance) weightChartInstance.resize();
+            if (exposureChartInstance) exposureChartInstance.resize();
+            if (distributionChartInstance) distributionChartInstance.resize();
+        });
+    </script>
+</body>
+</html>

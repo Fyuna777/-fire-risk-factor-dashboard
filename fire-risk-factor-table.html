@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>各风险评估因子标准化空间分布特征表</title>
+    
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Fira Code & Fira Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Fira Sans', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#60A5FA',
+                        cta: '#F97316',
+                        bg: '#F8FAFC',
+                        text: '#1E293B',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom Styles */
+        body {
+            font-family: 'Fira Sans', system-ui, sans-serif;
+            background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
+            min-height: 100vh;
+        }
+        
+        .table-container {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+        
+        th {
+            font-family: 'Fira Code', monospace;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+        }
+        
+        td {
+            transition: all 0.2s ease;
+        }
+        
+        tr:hover td {
+            background-color: rgba(59, 130, 246, 0.05);
+            transform: scale(1.002);
+        }
+        
+        .pattern-cell {
+            font-weight: 500;
+            padding: 1rem !important;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input {
+            transition: all 0.3s ease;
+            border: 2px solid #E2E8F0;
+        }
+        
+        .search-input:focus {
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            outline: none;
+        }
+        
+        .sort-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .sort-btn:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .sort-icon {
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+        
+        .sort-asc .sort-icon {
+            transform: rotate(180deg);
+        }
+        
+        /* Color patterns for different factor types */
+        .pattern-fire { background: linear-gradient(135deg, #FEE2E2 0%, #FECACA 100%); color: #991B1B; }
+        .pattern-vegetation { background: linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%); color: #065F46; }
+        .pattern-elevation { background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); color: #92400E; }
+        .pattern-slope { background: linear-gradient(135deg, #FED7AA 0%, #FDBA74 100%); color: #C2410C; }
+        .pattern-landuse { background: linear-gradient(135deg, #D1FAE5 0%, #6EE7B7 100%); color: #047857; }
+        .pattern-population { background: linear-gradient(135deg, #FEF9C3 0%, #FDE047 100%); color: #854D0E; }
+        .pattern-road { background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 100%); color: #334155; }
+        
+        /* Responsive table */
+        @media (max-width: 1024px) {
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+        
+        /* Loading animation */
+        .loading-spinner {
+            border: 3px solid #E2E8F0;
+            border-top-color: #3B82F6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Print styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .table-container {
+                box-shadow: none;
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="text-text antialiased">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="mb-8">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl md:text-4xl font-bold mb-3 bg-gradient-to-r from-primary to-cta bg-clip-text text-transparent">
+                    各风险评估因子标准化空间分布特征表
+                </h1>
+                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                    基于论文《中朝俄跨境地区自然火灾风险评估与预警研究》4.2.1 节分析结果整理
+                </p>
+            </div>
+            
+            <!-- Search and Controls -->
+            <div class="flex flex-col md:flex-row gap-4 items-center justify-between bg-white rounded-xl p-4 shadow-lg no-print">
+                <div class="relative w-full md:w-96">
+                    <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input 
+                        type="text" 
+                        id="searchInput"
+                        placeholder="搜索因子名称、空间分布模式..." 
+                        class="search-input w-full pl-10 pr-4 py-3 rounded-lg text-sm focus:ring-2 focus:ring-primary/20"
+                    >
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="resetTable()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors duration-200 cursor-pointer">
+                        重置
+                    </button>
+                    <button onclick="window.print()" class="px-4 py-2 bg-primary hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition-colors duration-200 cursor-pointer flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                        </svg>
+                        打印
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Table Container -->
+        <div class="table-container rounded-2xl overflow-hidden">
+            <div class="table-responsive">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-primary/10 to-secondary/10 border-b-2 border-primary/20">
+                            <th class="px-6 py-4 text-left">
+                                <button onclick="sortByColumn('factor')" class="sort-btn flex items-center gap-2 cursor-pointer group">
+                                    评估因子
+                                    <span class="sort-icon text-xs text-gray-400 group-hover:text-primary">▼</span>
+                                </button>
+                            </th>
+                            <th class="px-6 py-4 text-left">
+                                <button onclick="sortByColumn('highValueArea')" class="sort-btn flex items-center gap-2 cursor-pointer group">
+                                    高值区 (接近 1)
+                                    <span class="sort-icon text-xs text-gray-400 group-hover:text-primary">▼</span>
+                                </button>
+                            </th>
+                            <th class="px-6 py-4 text-left">
+                                <button onclick="sortByColumn('lowValueArea')" class="sort-btn flex items-center gap-2 cursor-pointer group">
+                                    低值区 (接近 0)
+                                    <span class="sort-icon text-xs text-gray-400 group-hover:text-primary">▼</span>
+                                </button>
+                            </th>
+                            <th class="px-6 py-4 text-left">
+                                <button onclick="sortByColumn('pattern')" class="sort-btn flex items-center gap-2 cursor-pointer group">
+                                    空间分布模式总结
+                                    <span class="sort-icon text-xs text-gray-400 group-hover:text-primary">▼</span>
+                                </button>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-100">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Results Count -->
+        <div class="mt-4 text-center text-sm text-gray-500">
+            共 <span id="totalCount" class="font-semibold text-primary">7</span> 个评估因子
+            <span id="filteredCount" class="hidden">，显示 <span class="font-semibold text-primary"></span> 个结果</span>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-sm text-gray-500 pb-8">
+            <div class="border-t border-gray-200 pt-6">
+                <p class="mb-2">数据来源：根据论文《中朝俄跨境地区自然火灾风险评估与预警研究》4.2.1 节分析结果整理</p>
+                <p class="text-xs text-gray-400">生成时间：<span id="generateTime"></span></p>
+            </div>
+        </footer>
+    </div>
+    
+    <script>
+        // Data from user's JSON
+        const rawData = [
+            {
+                "factor": "F1: 历史火点密度",
+                "highValueArea": "与"火灾热点区"高度重合，集中于俄罗斯西南沿海林区和朝鲜北部边境林农交错带。",
+                "lowValueArea": "中国珲春市大部、俄罗斯北部偏远林区、湿地水域。",
+                "pattern": "显著集聚，形成俄、朝两个核心高密度区。",
+                "colorHint": "红色系（表示聚集、热点）",
+                "colorClass": "pattern-fire"
+            },
+            {
+                "factor": "F2: NDVI (植被指数)",
+                "highValueArea": "位于中、朝、俄三国交界的山区，代表高植被覆盖、可燃物量大的区域。",
+                "lowValueArea": "图们江下游平原、部分农作区及裸地。",
+                "pattern": "受地形控制，山区高、平原低。",
+                "colorHint": "绿色系（表示植被）",
+                "colorClass": "pattern-vegetation"
+            },
+            {
+                "factor": "F3: 高程",
+                "highValueArea": "低海拔区域主要集中在图们江下游的平原地带。",
+                "lowValueArea": "高海拔区域集中于中俄边境的山地区域。",
+                "pattern": "整体西北高、东南低，呈阶梯分布。",
+                "colorClass": "pattern-elevation"
+            },
+            {
+                "factor": "F4: 坡度",
+                "highValueArea": "陡坡区域集中分布在中俄边境的山地区域。",
+                "lowValueArea": "平缓区域分布于平原、河谷及部分丘陵。",
+                "pattern": "与地形强相关，山地陡、平原缓。",
+                "colorClass": "pattern-slope"
+            },
+            {
+                "factor": "F5: 土地利用类型",
+                "highValueArea": "林地高风险值区域大多分布在俄罗斯滨海边疆区以及朝鲜、中国交界的山区。",
+                "lowValueArea": "耕地、水体、建设用地等类型风险值较低。",
+                "pattern": "呈现大面积林地连片分布，与国界地形相关。",
+                "colorClass": "pattern-landuse"
+            },
+            {
+                "factor": "F6: 人口密度",
+                "highValueArea": "高密度区域集中在朝鲜边境的城镇和中国珲春市区。",
+                "lowValueArea": "俄罗斯滨海边疆区西南部、偏远林区人口密度极低。",
+                "pattern": "点状或团块状聚集于城镇，与人类活动中心一致。",
+                "colorClass": "pattern-population"
+            },
+            {
+                "factor": "F7: 距道路距离",
+                "highValueArea": "靠近道路的区域（值接近 1）沿主要交通线路呈线状分布。",
+                "lowValueArea": "远离道路的偏远山区、林区核心区域。",
+                "pattern": "网络状分布，清晰反映人类活动可及性。",
+                "colorClass": "pattern-road"
+            }
+        ];
+        
+        let currentData = [...rawData];
+        let sortConfig = { column: null, direction: 'asc' };
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTable(currentData);
+            document.getElementById('generateTime').textContent = new Date().toLocaleString('zh-CN');
+            
+            // Add search listener
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+            
+            // Add keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    document.getElementById('searchInput').focus();
+                }
+            });
+        });
+        
+        // Render table
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                            <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="text-lg font-medium">未找到匹配的结果</p>
+                            <p class="text-sm mt-1">请尝试其他搜索关键词</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                data.forEach((row, index) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-primary/5 transition-all duration-200 cursor-default';
+                    tr.style.animationDelay = `${index * 50}ms`;
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 font-mono font-semibold text-primary">${escapeHtml(row.factor)}</td>
+                        <td class="px-6 py-4 text-sm leading-relaxed">${escapeHtml(row.highValueArea)}</td>
+                        <td class="px-6 py-4 text-sm leading-relaxed">${escapeHtml(row.lowValueArea)}</td>
+                        <td class="px-6 py-4">
+                            <div class="pattern-cell ${row.colorClass || 'pattern-fire'}">
+                                ${escapeHtml(row.pattern)}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            
+            // Update counts
+            document.getElementById('totalCount').textContent = rawData.length;
+            const filteredCountEl = document.getElementById('filteredCount');
+            if (data.length !== rawData.length) {
+                filteredCountEl.classList.remove('hidden');
+                filteredCountEl.querySelector('span').textContent = data.length;
+            } else {
+                filteredCountEl.classList.add('hidden');
+            }
+        }
+        
+        // Search handler
+        function handleSearch(e) {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                currentData = [...rawData];
+            } else {
+                currentData = rawData.filter(row => {
+                    return row.factor.toLowerCase().includes(searchTerm) ||
+                           row.highValueArea.toLowerCase().includes(searchTerm) ||
+                           row.lowValueArea.toLowerCase().includes(searchTerm) ||
+                           row.pattern.toLowerCase().includes(searchTerm);
+                });
+            }
+            
+            // Reset sort when searching
+            sortConfig = { column: null, direction: 'asc' };
+            updateSortIcons();
+            renderTable(currentData);
+        }
+        
+        // Sort handler
+        function sortByColumn(column) {
+            if (sortConfig.column === column) {
+                sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.column = column;
+                sortConfig.direction = 'asc';
+            }
+            
+            currentData.sort((a, b) => {
+                const aVal = a[column] || '';
+                const bVal = b[column] || '';
+                
+                if (sortConfig.direction === 'asc') {
+                    return aVal.localeCompare(bVal, 'zh-CN');
+                } else {
+                    return bVal.localeCompare(aVal, 'zh-CN');
+                }
+            });
+            
+            updateSortIcons();
+            renderTable(currentData);
+        }
+        
+        // Update sort icons
+        function updateSortIcons() {
+            document.querySelectorAll('.sort-icon').forEach(icon => {
+                icon.textContent = '▼';
+                icon.parentElement.classList.remove('sort-asc', 'sort-desc');
+            });
+            
+            if (sortConfig.column) {
+                const activeBtn = event.target.closest('.sort-btn');
+                if (activeBtn) {
+                    const icon = activeBtn.querySelector('.sort-icon');
+                    icon.textContent = sortConfig.direction === 'asc' ? '▲' : '▼';
+                    activeBtn.classList.add(sortConfig.direction === 'asc' ? 'sort-asc' : 'sort-desc');
+                }
+            }
+        }
+        
+        // Reset table
+        function resetTable() {
+            document.getElementById('searchInput').value = '';
+            currentData = [...rawData];
+            sortConfig = { column: null, direction: 'asc' };
+            updateSortIcons();
+            renderTable(currentData);
+        }
+        
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+# 森林火灾风险评价实验报告
+
+**生成时间:** {{ timestamp }}
+**研究区域:** {{ extent }}
+**分辨率:** {{ resolution }}m
+
+---
+
+## 1. 实验概述
+
+本实验旨在为森林火灾风险评价提供标准化的基础地理数据，包括：
+- **数字高程模型 (DEM):** 用于计算坡度、坡向等地形因子
+- **土地利用数据:** 用于评估不同土地覆盖类型的火灾风险
+- **道路距离数据:** 用于评估道路对火灾蔓延和防火控制的影响
+
+## 2. 数据来源
+
+### 2.1 DEM高程数据
+- **来源:** NASA Shuttle Radar Topography Mission (SRTM)
+- **分辨率:** 30米
+- **版本:** SRTM GL1 (V003)
+- **引用:** NASA JPL (2024). NASA Shuttle Radar Topography Mission Global 1 arc second. NASA EOSDIS Land Processess DAAC.
+
+### 2.2 土地利用数据
+- **来源:** 清华大学Globeland30
+- **分辨率:** 30米
+- **年份:** {{ year }}
+- **引用:** Chen, J., Liao, A.P., Cao, S., Chen, L.J., Chen, X.L., He, C.Y., ... & Mao, D.H. (2015). Global land cover mapping at 30m resolution: A POK-based synergistic approach. Science Bulletin.
+
+### 2.3 道路数据
+- **来源:** OpenStreetMap (OSM)
+- **获取方式:** osmnx库
+- **引用:** OpenStreetMap contributors (2024). OpenStreetMap. https://www.openstreetmap.org
+
+## 3. 处理方法
+
+### 3.1 DEM预处理
+1. 按研究区域范围裁剪SRTM数据
+2. 统一重投影为WGS84 (EPSG:4326)
+3. 重采样至30m分辨率
+4. 修复nodata区域
+
+### 3.2 土地利用重分类
+| 原始类型 | 火灾风险等级 | 说明 |
+|---------|-------------|------|
+| 水体 | 1 | 低风险 |
+| 草地/农田 | 2 | 较低风险 |
+| 灌木 | 3 | 中等风险 |
+| 森林 | 4-5 | 高风险 |
+| 裸地/建筑 | 1 | 低风险 |
+
+### 3.3 道路距离计算
+1. 使用osmnx下载研究区域内的道路矢量
+2. 栅格化为30m分辨率
+3. 计算欧氏距离（单位：米）
+
+## 4. 输出数据
+
+{% if dem_path %}
+### 4.1 DEM高程数据
+- **文件:** {{ dem_path }}
+- **格式:** GeoTIFF
+- **波段数:** 1
+- **数据类型:** Float32
+- **单位:** 米
+{% endif %}
+
+{% if landuse_risk_path %}
+### 4.2 火灾风险数据（土地利用）
+- **文件:** {{ landuse_risk_path }}
+- **格式:** GeoTIFF
+- **波段数:** 1
+- **数据类型:** UInt8
+- **值域:** 1-5（火灾风险等级）
+{% endif %}
+
+{% if dist_road_path %}
+### 4.3 道路距离数据
+- **文件:** {{ dist_road_path }}
+- **格式:** GeoTIFF
+- **波段数:** 1
+- **数据类型:** Float32
+- **单位:** 米
+{% endif %}
+
+## 5. 数据预览
+
+{% if quicklooks %}
+### 5.1 快速预览图
+
+![DEM高程]({{ quicklooks.dem }})
+*图1: DEM高程数据*
+
+![火灾风险]({{ quicklooks.landuse_risk }})
+*图2: 土地利用火灾风险等级*
+
+![道路距离]({{ quicklooks.dist_road }})
+*图3: 道路欧氏距离*
+{% endif %}
+
+## 6. 后续应用建议
+
+本实验生成的三套标准化栅格数据可直接用于森林火灾风险评价的权重叠加模型：
+
+```
+火灾风险 = w1 × DEM因子 + w2 × 土地利用因
